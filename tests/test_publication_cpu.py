@@ -27,7 +27,7 @@ class PublicationCpu(unittest.TestCase):
                 (skill / "SKILL.md").write_text("example")
             remove = installer.shutil.rmtree
             def fail_staging_cleanup(path, *args, **kwargs):
-                if str(path).startswith(".agent-canvas-pack-"):
+                if str(path).startswith(".agent-workflow-kit-pack-"):
                     raise OSError("cleanup failed")
                 return remove(path, *args, **kwargs)
             with patch.object(installer.shutil, "rmtree", side_effect=fail_staging_cleanup):

@@ -156,7 +156,7 @@ def _create_stage(parent_fd, parent_path):
     """Create the snapshot through the retained parent descriptor."""
     parent_path = Path(parent_path)
     for _ in range(16):
-        name = f"agent-canvas-input-{uuid.uuid4().hex}"
+        name = f"agent-workflow-kit-input-{uuid.uuid4().hex}"
         try:
             os.mkdir(name, mode=0o700, dir_fd=parent_fd)
         except FileExistsError:
@@ -677,13 +677,13 @@ class ContainerExecutor:
         parent = Path("/tmp").resolve(strict=True)
         if parent.is_relative_to(Path(request.project).resolve(strict=True)):
             raise ConfigurationError("Docker configuration must be outside the project")
-        with tempfile.TemporaryDirectory(prefix="agent-canvas-docker-", dir=parent) as config:
+        with tempfile.TemporaryDirectory(prefix="agent-workflow-kit-docker-", dir=parent) as config:
             return cls._run(request, identity, staging_parent, _DockerCLI(runtime, endpoint, config), cancellation)
 
     @classmethod
     def _run(cls, request, identity, staging_parent, runtime, cancellation):
         version, _image_id = cls._check_runtime(request, runtime)
-        name = "agent-canvas-" + _sha256(f"{request.action_id}:{request.attempt_id}:{uuid.uuid4()}".encode())[:24]
+        name = "agent-workflow-kit-" + _sha256(f"{request.action_id}:{request.attempt_id}:{uuid.uuid4()}".encode())[:24]
         output, truncated, timed_out, cancelled, status = b"", False, False, False, "launch_failed"
         create_attempted = False
         with PinnedProject.open(request.project, identity) as pinned:

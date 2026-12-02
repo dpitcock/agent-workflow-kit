@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remove Agent Canvas from a project without touching application code."""
+"""Remove Agent Workflow Kit from a project without touching application code."""
 
 import argparse
 import hashlib
@@ -19,6 +19,7 @@ MANAGED = (
     "skills/addyosmani-agent-skills.ref",
     "agents/review-coordinator.md",
 )
+# Keep on-disk paths and markers compatible with existing installs.
 STATE = ".agent-canvas/state.json"
 FOLLOWUP = "INSTALL-FOLLOWUP.md"
 BEGIN = "<!-- agent-canvas:upgrade:start -->"
@@ -120,7 +121,7 @@ def replace_regular_snapshot(root, path, text, identity, *, root_identity):
         if (not stat.S_ISREG(current.st_mode) or current.st_nlink != 1
                 or snapshot_identity(current) != identity):
             raise ValueError(f"Cannot safely update regular file: {path}")
-        name = f".agent-canvas-cleanup-{uuid.uuid4().hex}"
+        name = f".agent-workflow-kit-cleanup-{uuid.uuid4().hex}"
         descriptor = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                              0o600, dir_fd=root_descriptor)
         temporary = name
@@ -339,7 +340,7 @@ def installer_adapter_links(root, pack):
     return found
 
 
-def followup_without_agent_canvas_block(text):
+def followup_without_agent_workflow_kit_block(text):
     if BEGIN not in text and END not in text:
         return text, False
     if text.count(BEGIN) != 1 or text.count(END) != 1 or text.index(BEGIN) >= text.index(END):
@@ -432,7 +433,7 @@ def remove_ignore_entries(root, state, actions, apply, *, remove_all=False, root
             except ValueError:
                 actions.append("PRESERVE .gitignore: it changed during cleanup")
                 return
-        actions.append(f"{'UPDATE' if apply else 'WOULD UPDATE'} .gitignore: remove Agent Canvas ignore entries")
+        actions.append(f"{'UPDATE' if apply else 'WOULD UPDATE'} .gitignore: remove Agent Workflow Kit ignore entries")
 
 
 def remove_followup_block(root, actions, apply, *, root_identity):
@@ -451,9 +452,9 @@ def remove_followup_block(root, actions, apply, *, root_identity):
     except ValueError:
         actions.append("PRESERVE INSTALL-FOLLOWUP.md: it changed during cleanup")
         return
-    updated, found = followup_without_agent_canvas_block(old)
+    updated, found = followup_without_agent_workflow_kit_block(old)
     if found is None:
-        actions.append("PRESERVE INSTALL-FOLLOWUP.md: Agent Canvas markers are malformed")
+        actions.append("PRESERVE INSTALL-FOLLOWUP.md: Agent Workflow Kit markers are malformed")
     elif found:
         if apply:
             try:
@@ -463,11 +464,11 @@ def remove_followup_block(root, actions, apply, *, root_identity):
             except ValueError:
                 actions.append("PRESERVE INSTALL-FOLLOWUP.md: it changed during cleanup")
                 return
-        actions.append(f"{'UPDATE' if apply else 'WOULD UPDATE'} INSTALL-FOLLOWUP.md: remove Agent Canvas section")
+        actions.append(f"{'UPDATE' if apply else 'WOULD UPDATE'} INSTALL-FOLLOWUP.md: remove Agent Workflow Kit section")
 
 
 def uninstall(target, *, mode="preserve", apply=False):
-    """Return a preview/apply action list for an Agent Canvas removal."""
+    """Return a preview/apply action list for an Agent Workflow Kit removal."""
     if mode not in {"preserve", "remove-all"}:
         raise ValueError("mode must be preserve or remove-all")
     root, root_identity = root_path(target, with_identity=True)
@@ -504,7 +505,7 @@ def uninstall(target, *, mode="preserve", apply=False):
             if not planned_regular_removal(root, path, actions, apply, identity):
                 actions.append(f"PRESERVE {name}: it changed during cleanup")
         else:
-            actions.append(f"PRESERVE {name}: not proven to be an unchanged Agent Canvas file")
+            actions.append(f"PRESERVE {name}: not proven to be an unchanged Agent Workflow Kit file")
 
     pack = root / "skills/addyosmani-agent-skills"
     pack_referenced_by_modified_adapter = False
@@ -579,7 +580,7 @@ def uninstall(target, *, mode="preserve", apply=False):
             # remove-all explicitly authorizes removing the current pathname.
             actions.append("PRESERVE skills/addyosmani-agent-skills: cleanup requires --mode remove-all")
         else:
-            actions.append("PRESERVE skills/addyosmani-agent-skills: not proven to be an unchanged Agent Canvas pack")
+            actions.append("PRESERVE skills/addyosmani-agent-skills: not proven to be an unchanged Agent Workflow Kit pack")
 
     if state or mode == "remove-all":
         remove_ignore_entries(root, state or {}, actions, apply, remove_all=mode == "remove-all",
@@ -595,7 +596,7 @@ def uninstall(target, *, mode="preserve", apply=False):
         planned_removal(root, state_root if not state_root.is_dir() or state_root.is_symlink() else state_path,
                         actions, apply, root_identity=root_identity)
     if not actions:
-        actions.append("NO AGENT CANVAS ARTIFACTS FOUND")
+        actions.append("NO AGENT WORKFLOW KIT ARTIFACTS FOUND")
     return apply, actions
 
 
@@ -603,7 +604,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path, help="existing project directory")
     parser.add_argument("--mode", choices=("preserve", "remove-all"), default="preserve",
-                        help="preserve unproven external files, or remove all known Agent Canvas paths")
+                        help="preserve unproven external files, or remove all known Agent Workflow Kit paths")
     parser.add_argument("--apply", action="store_true", help="perform the previewed removal")
     args = parser.parse_args()
     try:

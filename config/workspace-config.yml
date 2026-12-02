@@ -1,4 +1,4 @@
-workspace: agent-canvas
+workspace: agent-workflow-kit
 agentic_envs:
   codex: true
   cline: true

@@ -112,7 +112,7 @@ The Docker integration test is intentionally opt-in because it needs a local
 digest-pinned image:
 
 ```sh
-AGENT_CANVAS_CONTAINER_IMAGE='alpine@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62' \
+AGENT_WORKFLOW_KIT_CONTAINER_IMAGE='alpine@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62' \
   python3 -m unittest tests.test_container_executor.DockerIntegrationTests -v
 ```
 
