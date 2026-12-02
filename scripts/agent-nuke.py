@@ -6,7 +6,7 @@ import importlib.util
 from pathlib import Path
 import re
 
-_uninstall_spec = importlib.util.spec_from_file_location("agent_canvas_uninstall", Path(__file__).with_name("uninstall.py"))
+_uninstall_spec = importlib.util.spec_from_file_location("agent_workflow_kit_uninstall", Path(__file__).with_name("uninstall.py"))
 _uninstall = importlib.util.module_from_spec(_uninstall_spec)
 _uninstall_spec.loader.exec_module(_uninstall)
 remove_path = _uninstall.remove_path

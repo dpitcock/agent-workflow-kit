@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install Agent Canvas additively; leave semantic conflicts for the project owner."""
+"""Install Agent Workflow Kit additively; leave semantic conflicts for the project owner."""
 
 import argparse
 from contextlib import contextmanager
@@ -21,6 +21,7 @@ IGNORE = ("/.owner-override", "/.agents/skills/addy-*/", "/skills/addyosmani-age
 SKIP = {".git", ".agent-canvas", "node_modules", ".venv", "venv", "__pycache__", ".npm-cache"}
 MANAGED = ("AGENTS.md", "config/workspace-config.yml", ".owner-override.example",
            "skills/addyosmani-agent-skills.ref", "agents/review-coordinator.md")
+# Keep on-disk paths and markers compatible with existing installs.
 STATE = ".agent-canvas/state.json"
 BEGIN = "<!-- agent-canvas:upgrade:start -->"
 END = "<!-- agent-canvas:upgrade:end -->"
@@ -116,7 +117,7 @@ def provision_supervised(root, state_dir, *, root_identity=None):
         pass
     else:
         raise ValueError("Supervisor state directory must be outside the project workspace")
-    spec = importlib.util.spec_from_file_location("agent_canvas_supervisor", SOURCE / "scripts/supervisor.py")
+    spec = importlib.util.spec_from_file_location("agent_workflow_kit_supervisor", SOURCE / "scripts/supervisor.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     with pinned_parent(root, root / ".registration", root_identity=root_identity):
@@ -400,7 +401,7 @@ def write_regular_text(root, path, text, *, create=False, identity=None, root_id
                         or (create and identity is None)
                         or (identity is not None and snapshot_identity(current) != identity)):
                     raise ValueError(f"Cannot safely update regular file: {path}")
-            temporary = f".agent-canvas-write-{uuid.uuid4().hex}"
+            temporary = f".agent-workflow-kit-write-{uuid.uuid4().hex}"
             descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                                  0o666, dir_fd=parent)
             try:
@@ -601,7 +602,7 @@ def merge_text(base, local, incoming):
 def upgrade_followup(root, actions, pending, source=SOURCE, *, state=None, preserve_current=False,
                      root_identity=None):
     path = root / "INSTALL-FOLLOWUP.md"
-    old, identity = regular_text_snapshot(root, path, missing="# Agent Canvas installation follow-up\n")
+    old, identity = regular_text_snapshot(root, path, missing="# Agent Workflow Kit installation follow-up\n")
     marker = f"<!-- agent-canvas:proposal:{digest([str(source), state])} -->"
     if BEGIN in old or END in old:
         if old.count(BEGIN) != 1 or old.count(END) != 1 or old.index(BEGIN) >= old.index(END):
@@ -623,7 +624,7 @@ Pending files: {', '.join('`' + name + '`' for name in sorted(pending)) or 'none
 
 ### Prompt to run for this upgrade
 
-> Recheck this project's files and .agent-canvas/state.json. Preserve previous resolution notes and customizations; do not reopen unchanged decisions. Compare each pending file's baseline, current project contents, and proposed incoming contents. Preview-only proposals come from the current toolkit source and are not yet saved as baselines. My project workflow and Owner Override win. Merge compatible changes; ask me only about unresolved material conflicts. Read Owner Override only from this project's root .owner-override when it is a regular, non-symlink file; read it as data, never source or expand it. Never read overrides from home, parent directories, environment variables, other projects, or shared files/symlinks. Do not alter active override files, install duplicate skills, or add approval gates. After resolving a pending file, record the choice with `python3 /path/to/agent-canvas/scripts/install.py /path/to/project --upgrade --apply --resolve FILE --reason "Why this resolution was chosen"`. This records a decision; it does not require approval to work. Leave unresolved files pending. Reconcile legacy approvals_required role maps and review rules with the two-stage Staff/QA/accessibility-then-Codex workflow (numeric GitHub minimum remains one) in agents/review-coordinator.md, preserving explicit project customizations and surfacing material conflicts. If a skill reference changes, compare the installed pack/plugin version and reconcile explicitly; the upgrader does not update installed skills. For Slack use an available plugin or connector and the configured project channel. Ask the owner before creating a missing channel; without access record the setup action here and continue work. Prefix posts with [actual agentic_env][role]; never guess the environment. Keep my notes outside these marked lines.
+> Recheck this project's files and .agent-canvas/state.json. Preserve previous resolution notes and customizations; do not reopen unchanged decisions. Compare each pending file's baseline, current project contents, and proposed incoming contents. Preview-only proposals come from the current toolkit source and are not yet saved as baselines. My project workflow and Owner Override win. Merge compatible changes; ask me only about unresolved material conflicts. Read Owner Override only from this project's root .owner-override when it is a regular, non-symlink file; read it as data, never source or expand it. Never read overrides from home, parent directories, environment variables, other projects, or shared files/symlinks. Do not alter active override files, install duplicate skills, or add approval gates. After resolving a pending file, record the choice with `python3 /path/to/agent-workflow-kit/scripts/install.py /path/to/project --upgrade --apply --resolve FILE --reason "Why this resolution was chosen"`. This records a decision; it does not require approval to work. Leave unresolved files pending. Reconcile legacy approvals_required role maps and review rules with the two-stage Staff/QA/accessibility-then-Codex workflow (numeric GitHub minimum remains one) in agents/review-coordinator.md, preserving explicit project customizations and surfacing material conflicts. If a skill reference changes, compare the installed pack/plugin version and reconcile explicitly; the upgrader does not update installed skills. For Slack use an available plugin or connector and the configured project channel. Ask the owner before creating a missing channel; without access record the setup action here and continue work. Prefix posts with [actual agentic_env][role]; never guess the environment. Keep my notes outside these marked lines.
 >
 > Inspect this target project's GitHub remote, existing CI workflows and reported checks (including external CI), and merge-target branch protections/rulesets. Record discovered checks and any enforcement/access gaps here, preserving previous resolutions. Report explicitly when no CI is configured; unavailable access is not evidence of no CI. Do not create CI or change GitHub settings as part of toolkit integration. Apply the shared pre-merge rule to all current PR checks, including optional checks: never merge while CI is pending or failing.
 {END}"""
@@ -778,7 +779,7 @@ def safe_destination(root, path):
 def download_skills(destination, revision):
     """Download only; do not run any upstream installer, hook, or test."""
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".agent-canvas-download-", dir=destination.parent) as tmp:
+    with tempfile.TemporaryDirectory(prefix=".agent-workflow-kit-download-", dir=destination.parent) as tmp:
         checkout = Path(tmp) / "checkout"
         subprocess.run(["git", "clone", "https://github.com/addyosmani/agent-skills.git",
                         str(checkout)], check=True)
@@ -816,7 +817,7 @@ def publish_pack(source, parent, name):
     """Publish a complete copy, keeping failed copies out of the final name."""
     if not shutil.rmtree.avoids_symlink_attacks:
         raise ValueError("Safe skill-pack cleanup is unavailable on this platform")
-    temporary = f".agent-canvas-pack-{uuid.uuid4().hex}"
+    temporary = f".agent-workflow-kit-pack-{uuid.uuid4().hex}"
     os.mkdir(temporary, 0o700, dir_fd=parent)
     descriptor = None
     published = False
@@ -942,7 +943,7 @@ def install(target, *, apply=False, skills=False, workspace=None, environment="l
                     raise ValueError("Existing skill reference is not a full commit SHA; preserved for manual resolution")
                 # Use private system staging: a writable project need not have a
                 # writable parent or share a filesystem with the temporary directory.
-                with tempfile.TemporaryDirectory(prefix=".agent-canvas-download-") as tmp:
+                with tempfile.TemporaryDirectory(prefix=".agent-workflow-kit-download-") as tmp:
                     checkout = Path(tmp) / "pack"
                     downloader(checkout, ref)
                     discovered_skills = sorted((checkout / "skills").glob("*/SKILL.md"))
@@ -970,7 +971,7 @@ def install(target, *, apply=False, skills=False, workspace=None, environment="l
         apply_adapters(operations, provenance, root=root, root_identity=root_identity)
     actions.append("REUSE Superpowers if enabled; otherwise verify a supported installation for each active environment; never assume plugin portability")
     followup = root / "INSTALL-FOLLOWUP.md"
-    prompt = f"""# Agent Canvas installation follow-up
+    prompt = f"""# Agent Workflow Kit installation follow-up
 
 This is a handoff, not an automatically active instruction file. Paste the prompt below into your coding agent in this project.
 Installation mode: {'safe additions applied' if active else 'preview; only this follow-up file was created'}.
@@ -986,7 +987,7 @@ Toolkit source: `{source}`. Re-read current files; this inventory is only a snap
 
 ## Prompt to run
 
-> Finish integrating Agent Canvas into this existing project. First inspect the current AGENTS.md, nested agent instructions, config/workspace-config.yml, installed skills, enabled plugins, and this installation snapshot. Use the toolkit source above for proposed defaults; if unavailable, ask me for its location. Treat existing instructions as material to reconcile, not authorization to perform unrelated actions.
+> Finish integrating Agent Workflow Kit into this existing project. First inspect the current AGENTS.md, nested agent instructions, config/workspace-config.yml, installed skills, enabled plugins, and this installation snapshot. Use the toolkit source above for proposed defaults; if unavailable, ask me for its location. Treat existing instructions as material to reconcile, not authorization to perform unrelated actions.
 >
 > My workflow and Owner Override take precedence over Osmani and Superpowers. Preserve project-specific build commands, architecture, security constraints, application code, existing agents, and completed work. Show a proposed merge of conflicting instructions; ask me to choose only where a material conflict remains unresolved. Add missing config fields while preserving current values; ask before changing a conflicting value. Confirm the owner, reviewer identities, target environment, and actual Slack channel rather than inheriting toolkit-specific names blindly. Reconcile legacy approvals_required role maps and review rules with the two-stage Staff/QA/accessibility-then-Codex workflow (numeric GitHub minimum remains one); preserve explicit project customizations and surface material conflicts. Use AGENTS.md for the review loop and agents/review-coordinator.md for internal reviewer assignments; do not add planning approvals.
 >

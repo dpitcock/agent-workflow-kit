@@ -245,7 +245,7 @@ class StagingTests(unittest.TestCase):
             original_open = os.open
 
             def fail_stage_open(path, flags, *args, **kwargs):
-                if str(path).startswith("agent-canvas-input-") and kwargs.get("dir_fd") is not None:
+                if str(path).startswith("agent-workflow-kit-input-") and kwargs.get("dir_fd") is not None:
                     raise OSError("descriptor limit")
                 return original_open(path, flags, *args, **kwargs)
 
@@ -280,10 +280,10 @@ class StagingTests(unittest.TestCase):
                 with mock.patch.object(executor, "_create_stage", side_effect=replace_parent):
                     with executor.PinnedProject.open(project, executor.ProjectIdentity.capture(project)) as pinned:
                         snapshot = executor.stage_inputs(pinned, ["input.txt"], staging_parent, max_bytes=1024, max_files=1)
-            self.assertEqual((host_owned / "old-staging" / "agent-canvas-input-fixed" / "input.txt").read_text(), "authorized")
-            self.assertFalse((staging_parent / "agent-canvas-input-fixed" / "input.txt").exists())
+            self.assertEqual((host_owned / "old-staging" / "agent-workflow-kit-input-fixed" / "input.txt").read_text(), "authorized")
+            self.assertFalse((staging_parent / "agent-workflow-kit-input-fixed" / "input.txt").exists())
             self.assertTrue(snapshot.remove())
-            self.assertFalse((host_owned / "old-staging" / "agent-canvas-input-fixed").exists())
+            self.assertFalse((host_owned / "old-staging" / "agent-workflow-kit-input-fixed").exists())
             snapshot.close()
 
     def test_rejects_symlinked_staging_parent_before_creating_snapshot(self):
@@ -757,7 +757,7 @@ class RuntimeValidationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             staged = Path(directory) / "inputs"
             staged.mkdir()
-            plan = executor.ContainerExecutor.plan(request, staged, "agent-canvas-test", runtime="/usr/bin/docker")
+            plan = executor.ContainerExecutor.plan(request, staged, "agent-workflow-kit-test", runtime="/usr/bin/docker")
         self.assertIn("--network", plan)
         self.assertIn("none", plan)
         self.assertIn("--read-only", plan)
@@ -782,40 +782,43 @@ class RuntimeValidationTests(unittest.TestCase):
 
     def test_container_removal_failure_is_reported_without_skipping_stage_cleanup(self):
         with mock.patch.object(executor.subprocess, "run", side_effect=executor.subprocess.TimeoutExpired("docker", 10)):
-            self.assertFalse(executor.ContainerExecutor._remove_container("agent-canvas-test", self.runtime))
+            self.assertFalse(executor.ContainerExecutor._remove_container("agent-workflow-kit-test", self.runtime))
 
     def test_container_cleanup_removes_anonymous_volumes(self):
         """Dropping -v would leave image-declared anonymous volumes behind."""
         removed = mock.Mock(returncode=0)
         with mock.patch.object(executor.subprocess, "run", return_value=removed) as run:
-            self.assertTrue(executor.ContainerExecutor._remove_container("agent-canvas-test", self.runtime))
-        self.assertEqual(run.call_args.args[0][5:], ["rm", "-f", "-v", "agent-canvas-test"])
+            self.assertTrue(executor.ContainerExecutor._remove_container("agent-workflow-kit-test", self.runtime))
+        self.assertEqual(run.call_args.args[0][5:], ["rm", "-f", "-v", "agent-workflow-kit-test"])
 
     def test_container_cleanup_accepts_confirmed_absence_after_create_ambiguity(self):
         failed_remove = mock.Mock(returncode=1)
-        absent = mock.Mock(returncode=1, stderr=b"Error: No such container: agent-canvas-test\n")
+        absent = mock.Mock(returncode=1, stderr=b"Error: No such container: agent-workflow-kit-test\n")
         with mock.patch.object(executor.subprocess, "run", side_effect=[failed_remove, absent]) as run:
-            self.assertTrue(executor.ContainerExecutor._remove_container("agent-canvas-test", self.runtime))
-        self.assertEqual(run.call_args_list[1].args[0][-2:], ["inspect", "agent-canvas-test"])
+            self.assertTrue(executor.ContainerExecutor._remove_container("agent-workflow-kit-test", self.runtime))
+        self.assertEqual(run.call_args_list[1].args[0][-2:], ["inspect", "agent-workflow-kit-test"])
 
     def test_container_cleanup_accepts_inspect_missing_object_diagnostic(self):
         failed_remove = mock.Mock(returncode=1)
-        absent = mock.Mock(returncode=1, stderr=b"Error: No such object: agent-canvas-test\n")
+        absent = mock.Mock(returncode=1, stderr=b"Error: No such object: agent-workflow-kit-test\n")
         with mock.patch.object(executor.subprocess, "run", side_effect=[failed_remove, absent]):
-            self.assertTrue(executor.ContainerExecutor._remove_container("agent-canvas-test", self.runtime))
+            self.assertTrue(executor.ContainerExecutor._remove_container("agent-workflow-kit-test", self.runtime))
 
     def test_container_cleanup_rejects_ambiguous_inspect_error(self):
         failed_remove = mock.Mock(returncode=1)
         daemon_error = mock.Mock(returncode=1, stderr=b"Cannot connect to the Docker daemon")
         with mock.patch.object(executor.subprocess, "run", side_effect=[failed_remove, daemon_error]):
-            self.assertFalse(executor.ContainerExecutor._remove_container("agent-canvas-test", self.runtime))
+            self.assertFalse(executor.ContainerExecutor._remove_container("agent-workflow-kit-test", self.runtime))
 
     def test_stage_removal_failure_is_explicit(self):
         with mock.patch.object(executor.shutil, "rmtree", side_effect=OSError("busy")):
             self.assertFalse(executor.ContainerExecutor._remove_stage(Path("/host-owned/stage")))
 
 
-@unittest.skipUnless(os.environ.get("AGENT_CANVAS_CONTAINER_IMAGE"), "set a digest-pinned container image to run integration tests")
+CONTAINER_IMAGE = os.environ.get("AGENT_WORKFLOW_KIT_CONTAINER_IMAGE") or os.environ.get("AGENT_CANVAS_CONTAINER_IMAGE")
+
+
+@unittest.skipUnless(CONTAINER_IMAGE, "set a digest-pinned container image to run integration tests")
 class DockerIntegrationTests(unittest.TestCase):
     """Exercises the Docker Desktop containment controls, not hostile-host isolation."""
 
@@ -826,7 +829,7 @@ class DockerIntegrationTests(unittest.TestCase):
             (project / "fixture.txt").write_text("trusted stage")
             request = executor.ExecutionRequest(
                 action_id="integration", attempt_id="one", project=project,
-                image=os.environ["AGENT_CANVAS_CONTAINER_IMAGE"], inputs=["fixture.txt"],
+                image=CONTAINER_IMAGE, inputs=["fixture.txt"],
                 command=["/bin/sh", "-c", "test \"$(id -u)\" = 65532 && test \"$(cat fixture.txt)\" = \"trusted stage\" && test ! -w fixture.txt && "
                          "test ! -e /var/run/docker.sock && test -w /outputs && ! wget -q -T 1 http://1.1.1.1"],
                 timeout_s=10,

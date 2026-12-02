@@ -921,7 +921,7 @@ class InstallSmoke(unittest.TestCase):
 
             self.assertTrue(pack.exists())
             self.assertTrue(link.is_symlink())
-            self.assertIn("PRESERVE skills/addyosmani-agent-skills: not proven to be an unchanged Agent Canvas pack", actions)
+            self.assertIn("PRESERVE skills/addyosmani-agent-skills: not proven to be an unchanged Agent Workflow Kit pack", actions)
 
     def test_preserve_uninstall_keeps_matching_legacy_baseline_without_created_file_provenance(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1109,7 +1109,7 @@ class InstallSmoke(unittest.TestCase):
             target = Path(directory) / "project"
             target.mkdir()
             managed = target / "AGENTS.md"
-            managed.symlink_to("missing-agent-canvas-file")
+            managed.symlink_to("missing-agent-workflow-kit-file")
 
             uninstaller.uninstall(target, mode="remove-all", apply=True)
 
@@ -1569,11 +1569,11 @@ class InstallSmoke(unittest.TestCase):
     def test_followup_block_removal_preserves_surrounding_whitespace(self):
         original = (
             "    Project-owned indented note\n\n"
-            f"{uninstaller.BEGIN}\nAgent Canvas content\n{uninstaller.END}\n\n"
+            f"{uninstaller.BEGIN}\nAgent Workflow Kit content\n{uninstaller.END}\n\n"
             "Trailing project note\n\n"
         )
 
-        updated, found = uninstaller.followup_without_agent_canvas_block(original)
+        updated, found = uninstaller.followup_without_agent_workflow_kit_block(original)
 
         self.assertTrue(found)
         self.assertEqual(updated, "    Project-owned indented note\n\nTrailing project note\n\n")
